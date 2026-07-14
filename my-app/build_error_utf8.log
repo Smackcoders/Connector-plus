@@ -1,0 +1,51 @@
+﻿Creating an optimized production build...
+node : Browserslist: 
+browsers data (caniuse-lite) 
+is 11 months old. Please run:
+At line:1 char:1
++ node node_modules\react-scr
+ipts\bin\react-scripts.js 
+build > build_er ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~
+    + CategoryInfo           
+   : NotSpecified: (Browser  
+  slist: b...ld. Please ru   
+ n::String) [], RemoteExc    
+eption
+    + FullyQualifiedErrorId  
+   : NativeCommandError
+ 
+  npx 
+update-browserslist-db@latest
+  Why you should do it 
+regularly: https://github.com
+/browserslist/update-db#readm
+e
+Browserslist: browsers data 
+(caniuse-lite) is 11 months 
+old. Please run:
+  npx 
+update-browserslist-db@latest
+  Why you should do it 
+regularly: https://github.com
+/browserslist/update-db#readm
+e
+Failed to compile.
+
+TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: { component: ElementType<any, keyof IntrinsicElements>; } & GridBaseProps & { sx?: SxProps<Theme> | undefined; } & SystemProps<...> & Omit<...>): Element | null', gave the following error.
+    Property 'component' is missing in type '{ children: Element[]; item: true; xs: number; }' but required in type '{ component: ElementType<any, keyof IntrinsicElements>; }'.
+  Overload 2 of 2, '(props: DefaultComponentProps<GridTypeMap<{}, "div">>): Element | null', gave the following error.
+    Type '{ children: Element[]; item: true; xs: number; }' is not assignable to type 'IntrinsicAttributes & GridBaseProps & { sx?: SxProps<Theme> | undefined; } & SystemProps<Theme> & Omit<...>'.
+      Property 'item' does not exist on type 'IntrinsicAttributes & GridBaseProps & { sx?: SxProps<Theme> | undefined; } & SystemProps<Theme> & Omit<...>'.
+  [0m [90m 107 |[39m                 [33m<[39m[33mGrid[39m container spacing[33m=[39m{[35m3[39m}[33m>[39m
+   [90m 108 |[39m                     {[90m/* CRM Fields (Target) */[39m}
+  [31m[1m>[22m[39m[90m 109 |[39m                     [33m<[39m[33mGrid[39m item xs[33m=[39m{[35m8[39m}[33m>[39m
+   [90m     |[39m                     [31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m[31m[1m^[22m[39m
+   [90m 110 |[39m                         [33m<[39m[33mPaper[39m sx[33m=[39m{{ p[33m:[39m [35m2[39m }}[33m>[39m
+   [90m 111 |[39m                             [33m<[39m[33mBox[39m sx[33m=[39m{{ display[33m:[39m [32m'flex'[39m[33m,[39m mb[33m:[39m [35m2[39m[33m,[39m fontWeight[33m:[39m [32m'bold'[39m[33m,[39m borderBottom[33m:[39m [32m'1px solid #ddd'[39m[33m,[39m pb[33m:[39m [35m1[39m }}[33m>[39m
+   [90m 112 |[39m                                 [33m<[39m[33mBox[39m sx[33m=[39m{{ width[33m:[39m [32m'40%'[39m }}[33m>[39m[33mCRM[39m [33mField[39m[33m<[39m[33m/[39m[33mBox[39m[33m>[39m[0m
+
+

@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/static/css/smack-ccp.css",
+    "main.js": "/static/js/smack-ccp.js",
+    "index.html": "/index.html",
+    "smack-ccp.css.map": "/static/css/smack-ccp.css.map",
+    "smack-ccp.js.map": "/static/js/smack-ccp.js.map"
+  },
+  "entrypoints": [
+    "static/css/smack-ccp.css",
+    "static/js/smack-ccp.js"
+  ]
+}

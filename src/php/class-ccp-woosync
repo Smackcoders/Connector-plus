@@ -1,0 +1,216 @@
+<?php
+/**
+ * Fully integrated WooCommerce → CRM/Helpdesk backend logic
+ * for the CRM Connector Plus plugin.
+ */
+
+namespace SmackCoders\CCP;
+
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_User;
+use WP_Error;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+class SmackCcpWooCommerceIntegration {
+    private static ?self $instance = null;
+
+    public static function get_instance(): self {
+        return self::$instance ??= new self();
+    }
+
+    private function __construct() {
+        add_action('rest_api_init', [$this, 'register_rest_routes']);
+        add_action('wp_ajax_ccp_save_wc_settings', [$this, 'ajax_save_settings']);
+        add_action('wp_ajax_ccp_wc_manual_sync', [$this, 'ajax_manual_sync']);
+
+        if (get_option('ccp_wc_auto_sync') === 'yes') {
+            add_action('woocommerce_created_customer', [$this, 'handle_wc_customer_created'], 10, 3);
+            add_action('profile_update', [$this, 'handle_wp_user_update'], 10, 2);
+        }
+    }
+
+    public function register_rest_routes(): void {
+        register_rest_route('ccp/v1', '/wc/settings', [
+            'methods' => 'GET',
+            'callback' => fn() => new WP_REST_Response($this->get_settings()),
+            'permission_callback' => fn() => current_user_can('manage_options')
+        ]);
+
+        register_rest_route('ccp/v1', '/wc/providers', [
+            'methods' => 'GET',
+            'callback' => [$this, 'rest_list_providers'],
+            'permission_callback' => fn() => current_user_can('manage_options')
+        ]);
+
+        register_rest_route('ccp/v1', '/wc/crm-users', [
+            'methods' => 'GET',
+            'callback' => [$this, 'rest_list_crm_users'],
+            'permission_callback' => fn() => current_user_can('manage_options'),
+            'args' => [
+                'provider' => ['required' => true, 'type' => 'string']
+            ]
+        ]);
+    }
+
+    public function ajax_save_settings(): void {
+        check_ajax_referer('ccp_wc_sync_nonce', 'nonce');
+
+        $data = [
+            'provider' => sanitize_text_field($_POST['provider'] ?? ''),
+            'sync_as' => sanitize_text_field($_POST['sync_as'] ?? 'lead'),
+            'duplicate_handling' => sanitize_text_field($_POST['dup_policy'] ?? 'ignore'),
+            'lead_owner' => sanitize_text_field($_POST['lead_owner'] ?? ''),
+            'auto_sync' => isset($_POST['auto_sync']) ? 'yes' : 'no'
+        ];
+
+        update_option('ccp_wc_provider', $data['provider']);
+        update_option('ccp_wc_sync_as', $data['sync_as']);
+        update_option('ccp_wc_duplicate_handling', $data['duplicate_handling']);
+        update_option('ccp_wc_lead_owner', $data['lead_owner']);
+        update_option('ccp_wc_auto_sync', $data['auto_sync']);
+
+        $this->maybe_toggle_realtime_hooks($data['auto_sync'] === 'yes');
+
+        wp_send_json_success(['message' => __('Settings saved.', 'crm-connector-plus')]);
+    }
+
+    public function ajax_manual_sync(): void {
+        check_ajax_referer('ccp_wc_sync_nonce', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(__('Permission denied.', 'crm-connector-plus'), 403);
+        }
+
+        $results = $this->sync_all_customers();
+        wp_send_json_success($results);
+    }
+
+    public function rest_list_providers(): WP_REST_Response {
+        $providers = ProviderManager::instance()->get_authenticated_providers();
+        return new WP_REST_Response($providers);
+    }
+
+    public function rest_list_crm_users(WP_REST_Request $request): WP_REST_Response {
+        $provider = sanitize_text_field($request->get_param('provider'));
+        $adapter = ProviderManager::instance()->get($provider);
+
+        if (!$adapter) {
+            return new WP_REST_Response(['error' => 'invalid_provider'], 400);
+        }
+
+        $users = $adapter->listUsers();
+        return new WP_REST_Response($users);
+    }
+
+    public function handle_wc_customer_created(int $customer_id): void {
+        $user = get_user_by('id', $customer_id);
+        if ($user) {
+            $this->sync_user($user);
+        }
+    }
+
+    public function handle_wp_user_update(int $user_id): void {
+        $user = get_user_by('id', $user_id);
+        if ($user && in_array('customer', $user->roles, true)) {
+            $this->sync_user($user);
+        }
+    }
+
+    private function maybe_toggle_realtime_hooks(bool $enable): void {
+        remove_action('woocommerce_created_customer', [$this, 'handle_wc_customer_created'], 10);
+        remove_action('profile_update', [$this, 'handle_wp_user_update'], 10);
+
+        if ($enable) {
+            add_action('woocommerce_created_customer', [$this, 'handle_wc_customer_created'], 10, 3);
+            add_action('profile_update', [$this, 'handle_wp_user_update'], 10, 2);
+        }
+    }
+
+    private function sync_all_customers(): array {
+        $query = new \WP_User_Query(['role__in' => ['customer'], 'fields' => 'all_with_meta']);
+        $total = $query->get_total();
+        $ok = $err = 0;
+
+        foreach ($query->get_results() as $user) {
+            $res = $this->sync_user($user, false);
+            $res ? $ok++ : $err++;
+        }
+
+        return [ 'total' => $total, 'success' => $ok, 'failed' => $err ];
+    }
+
+    private function sync_user(WP_User $user, bool $log_errors = true): bool {
+        $settings = $this->get_settings();
+        $provider = $settings['provider'];
+
+        if (empty($provider)) {
+            if ($log_errors) // error_log('[CCP] No provider configured');
+            return false;
+        }
+
+        $payload = $this->build_payload_from_user($user, $provider, $settings['sync_as']);
+        if (is_wp_error($payload)) {
+            if ($log_errors) // error_log('[CCP] ' . $payload->get_error_message());
+            return false;
+        }
+
+        $adapter = ProviderManager::instance()->get($provider);
+        if (!$adapter) {
+            if ($log_errors) // error_log("[CCP] Unknown provider {$provider}");
+            return false;
+        }
+
+        $result = $adapter->upsert([
+            'module' => $settings['sync_as'],
+            'payload' => $payload,
+            'lead_owner' => $settings['lead_owner'],
+            'duplicate_policy' => $settings['duplicate_handling']
+        ]);
+
+        if (is_wp_error($result)) {
+            if ($log_errors) // error_log('[CCP] Sync error for user ' . $user->ID . ': ' . $result->get_error_message());
+            return false;
+        }
+
+        return true;
+    }
+
+    private function build_payload_from_user(WP_User $user, string $provider, string $module) {
+        $map_key = "ccp_wc_field_map_{$provider}_{$module}";
+        $mapping = get_option($map_key, []);
+
+        if (empty($mapping)) {
+            return new WP_Error('no_mapping', "Field mapping not configured for {$provider} → {$module}");
+        }
+
+        $userdata = $user->to_array();
+        $userdata['display_name'] = $user->display_name;
+        $payload = [];
+
+        foreach ($mapping as $row) {
+            $crm_field = $row['crm_field'] ?? '';
+            $wc_field = $row['wc_field'] ?? '';
+            if ($crm_field && $wc_field && isset($userdata[$wc_field])) {
+                $payload[$crm_field] = $userdata[$wc_field];
+            }
+        }
+
+        return apply_filters('ccp_wc_payload', $payload, $user, $provider, $module);
+    }
+
+    private function get_settings(): array {
+        return [
+            'provider' => get_option('ccp_wc_provider', ''),
+            'sync_as' => get_option('ccp_wc_sync_as', 'lead'),
+            'duplicate_handling' => get_option('ccp_wc_duplicate_handling', 'ignore'),
+            'lead_owner' => get_option('ccp_wc_lead_owner', ''),
+            'auto_sync' => get_option('ccp_wc_auto_sync', 'no')
+        ];
+    }
+}
+
+SmackCcpWooCommerceIntegration::get_instance();

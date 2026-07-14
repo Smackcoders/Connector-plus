@@ -1,0 +1,86 @@
+/* CRM Connector Plus – Frontend Default Form */
+
+.smack-ccp-form {
+    max-width: 600px;
+    margin: 20px 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.smack-ccp-form p {
+    margin-bottom: 16px;
+}
+
+.smack-ccp-form label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    font-size: 13.5px;
+    color: #333;
+}
+
+.smack-ccp-form input[type="text"],
+.smack-ccp-form input[type="email"],
+.smack-ccp-form input[type="number"],
+.smack-ccp-form input[type="tel"],
+.smack-ccp-form input[type="url"],
+.smack-ccp-form input[type="password"],
+.smack-ccp-form input[type="date"],
+.smack-ccp-form textarea,
+.smack-ccp-form select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13.5px;
+    color: #333;
+    background-color: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+
+.smack-ccp-form input:focus,
+.smack-ccp-form textarea:focus,
+.smack-ccp-form select:focus {
+    border-color: #0073aa;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(0,115,170,0.15);
+}
+
+.smack-ccp-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.smack-ccp-form input[type="submit"] {
+    background-color: #0073aa;
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 4px;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.smack-ccp-form input[type="submit"]:hover {
+    background-color: #005a87;
+}
+
+.smack-ccp-form .smack-ccp-success {
+    color: #2e7d32;
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+}
+
+.smack-ccp-form .smack-ccp-error {
+    color: #c62828;
+    background: #ffebee;
+    border: 1px solid #ef9a9a;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+}

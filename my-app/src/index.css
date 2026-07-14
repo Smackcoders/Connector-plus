@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.css-113d811-MuiFormLabel-root-MuiInputLabel-root {  top: -10px;
+
+}
+
+/* Make CRM Connector Plus full width inside WP admin */
+#wpbody-content {
+  padding-bottom: 0 !important;
+}
+
+.crm-connector-plus-app-root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+}
+
+/* Remove default WP admin gaps around our React app */
+.toplevel_page_crm-connector-plus #wpcontent,
+[class*="page_crm-connector-plus"] #wpcontent {
+  padding-left: 0 !important;
+}
+
+.toplevel_page_crm-connector-plus #wpbody-content,
+[class*="page_crm-connector-plus"] #wpbody-content {
+  margin: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  width: 100% !important;
+}
+
+/* Prevent horizontal scroll on the whole admin page when our app is active */
+.toplevel_page_crm-connector-plus,
+[class*="page_crm-connector-plus"] {
+  overflow-x: hidden;
+}
+
+.toplevel_page_crm-connector-plus #wpbody,
+[class*="page_crm-connector-plus"] #wpbody {
+  overflow-x: hidden;
+}
+
+/* Fix double border issue by suppressing default WP Admin focus rings and borders on inputs */
+.toplevel_page_crm-connector-plus input:focus,
+.toplevel_page_crm-connector-plus select:focus,
+.toplevel_page_crm-connector-plus textarea:focus,
+.toplevel_page_crm-connector-plus .MuiOutlinedInput-root.Mui-focused,
+.toplevel_page_crm-connector-plus .MuiOutlinedInput-root.Mui-focused fieldset,
+[class*="page_crm-connector-plus"] input:focus,
+[class*="page_crm-connector-plus"] select:focus,
+[class*="page_crm-connector-plus"] textarea:focus,
+[class*="page_crm-connector-plus"] .MuiOutlinedInput-root.Mui-focused,
+[class*="page_crm-connector-plus"] .MuiOutlinedInput-root.Mui-focused fieldset {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* MUI uses fieldset for borders; WP admin adds border to input tags. This kills the extra border. */
+.toplevel_page_crm-connector-plus .MuiOutlinedInput-input,
+[class*="page_crm-connector-plus"] .MuiOutlinedInput-input {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
